@@ -74,3 +74,11 @@ table.est tr.g td{color:var(--mu);font-size:12px;padding-top:14px;border:0}.tot{
  .cards{grid-template-columns:1fr}.home{padding-top:16px}h1{font-size:22px}
 }
 @media print{body *{visibility:hidden}.kp,.kp *{visibility:visible}.kp{position:absolute;left:0;top:0;width:100%}.mod{background:none}}
+/* мелочи как в потолках */
+.toast{opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;transform:translate(-50%,8px)}.toast.on{opacity:1;transform:translate(-50%,0)}
+.mh{display:flex;align-items:center;gap:10px;margin-bottom:10px}.mh h3{flex:1;margin:0}
+.b.red{background:#c62f3b;border-color:#c62f3b;color:#fff;font-weight:600}
+button.pv{width:100%;border:0;cursor:pointer;padding:0}
+.lb{cursor:pointer}.lb:hover{fill:var(--bl)}
+input.nm{border:0;background:none;font-size:15px;font-weight:600;min-height:36px;padding:4px 6px;border-radius:8px}input.nm:focus{background:var(--cd);outline:1px solid var(--ln)}
+.led{position:absolute;width:96px!important;min-height:40px!important;z-index:4;text-align:center;font-weight:700;border:2px solid var(--bl)!important;background:var(--pn)!important;font-size:16px}
