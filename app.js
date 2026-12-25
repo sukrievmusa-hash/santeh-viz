@@ -138,7 +138,7 @@ const total=p=>{const r=N.calc(p);return sumRows(r)*(1-(p.disc||0)/100)};
 const sumRows=r=>r.reduce((s,x)=>s+x.q*x.pr,0);
 function preview(p){const v=N.mode==='win'?winBox(p.items[0]):roomBox(p.rooms[0]);return `<svg viewBox="${v.x-v.w*.08} ${v.y-v.h*.08} ${v.w*1.16} ${v.h*1.16}" preserveAspectRatio="xMidYMid meet">${N.mode==='win'?drawWin(p.items[0],{mini:1}):drawRoom(p.rooms[0],{mini:1})}</svg>`}
 // ---------- редактор
-let undoS=[],sel=null,tool=null,draft=null,layer='all',outside=false,snap=true,step=5,Z=null,open=false;
+let view='2d',undoS=[],sel=null,tool=null,draft=null,layer='all',outside=false,snap=true,step=5,Z=null,open=false;
 const TABS=[['meas','Замер',ic.meas],['work',N.workTab,N.workIc],['est','Смета',ic.calc],['kp','КП',ic.doc],['par','Параметры',ic.par]];
 function openP(id,t){cur=DB.projects.find(p=>p.id===id);if(!cur)return home();undoS=[];sel=null;tool=null;draft=null;Z=null;tab=t||'meas';open=false;history.replaceState(null,'','#'+id);shell()}
 const R=()=>N.mode==='win'?cur.items.find(w=>w.id===cur.act)||cur.items[0]:cur.rooms.find(r=>r.id===cur.act)||cur.rooms[0];
@@ -146,17 +146,19 @@ function commit(fn,keepPanel){undoS.push(JSON.stringify(cur));if(undoS.length>60
 function undo(){if(!undoS.length)return toast('Отменять нечего');const o=JSON.parse(undoS.pop());Object.assign(cur,o);const i=DB.projects.findIndex(p=>p.id===cur.id);DB.projects[i]=cur;sel=null;save();draw();panel()}
 function shell(){
  const tb=TABS.map(([k,n,i])=>`<button data-t=${k} class="${tab===k?'on':''}"><i>${I(i,20)}</i>${n}</button>`).join('');
- const seg=N.mode==='win'?`<div class=seg id=lay><button data-l=in class="${outside?'':'on'}">Изнутри</button><button data-l=out class="${outside?'on':''}">Снаружи</button></div>`:`<div class=seg id=lay>${N.layers.map(([k,n])=>`<button data-l=${k} class="${layer===k?'on':''}">${n}</button>`).join('')}</div>`;
+ const seg=`<div class=seg id=vw>${[['2d','2D'],['split','2D+3D'],['3d','3D']].map(([k,n])=>`<button data-v3=${k} class="${view===k?'on':''}">${n}</button>`).join('')}</div>`;
+ const lay=N.mode==='win'?`<select id=lay><option value=in>Изнутри</option><option value=out ${outside?'selected':''}>Снаружи</option></select>`:`<select id=lay>${N.layers.map(([k,n])=>`<option value=${k} ${layer===k?'selected':''}>${n}</option>`).join('')}</select>`;
  root.innerHTML=`<header class=top><button class=ib id=back title="К объектам">${I(ic.back)}</button><span class="gr nm">${esc(cur.name)}</span><i class=dot id=dot></i>${seg}<button class="ib hide-m" id=un title="Отменить">${I(ic.undo)}</button><button class="ib pri" id=dl title="Скачать">${I(ic.dl)}</button></header>
- <div class=ed><nav class=rail>${tb}</nav><aside class="panel ${open?'open':''}" id=pn></aside><section class=cv id=cv><span class=lab>${N.mode==='win'?'Окно · мм':'План · см'}</span><svg id=sv></svg><div class=done id=dn></div>
- <div class=ctl>${N.mode==='win'?'':`<button class="b ${snap?'pri':''}" id=sn>${I(ic.mag,16)}<span class=hide-m> Привязка</span></button><select id=st>${[1,5,10,25].map(s=>`<option ${s===step?'selected':''} value=${s}>${s} см</option>`).join('')}</select>`}<span class=gr></span><button class="ib" id=un2 title="Отменить">${I(ic.undo)}</button><button class=ib id=zo>${I(ic.minus)}</button><button class=ib id=zi>${I(ic.plus)}</button><button class=ib id=zf>${I(ic.fit)}</button></div></section></div>
+ <div class=ed><nav class=rail>${tb}</nav><aside class="panel ${open?'open':''}" id=pn></aside><section class="cv v-${view}" id=cv><div class=p2><span class=lab>${N.mode==='win'?'Окно · мм':'План · см'}</span><svg id=sv></svg><div class=done id=dn></div></div><div class=p3 id=v3><span class=mu style="margin:auto">Загружаю 3D…</span></div>
+ <div class=ctl>${N.mode==='win'?'':`<button class="b ${snap?'pri':''}" id=sn>${I(ic.mag,16)}<span class=hide-m> Привязка</span></button><select id=st>${[1,5,10,25].map(s=>`<option ${s===step?'selected':''} value=${s}>${s} см</option>`).join('')}</select>`}${lay}<span class=gr></span><button class="ib" id=un2 title="Отменить">${I(ic.undo)}</button><button class=ib id=zo>${I(ic.minus)}</button><button class=ib id=zi>${I(ic.plus)}</button><button class=ib id=zf>${I(ic.fit)}</button></div></section></div>
  <button class=sheetbtn id=sb>${I(open?ic.dn:ic.upc,16)} Панель</button><nav class=tabs>${tb}</nav>`;
  $('#back').onclick=home;$('#un').onclick=undo;$('#un2').onclick=undo;$('#dl').onclick=expModal;
  $$('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;tool=null;draft=null;open=true;$$('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t===tab));$('#pn').classList.add('open');sheet();panel();draw()});
  $('#sb').onclick=()=>{open=!open;$('#pn').classList.toggle('open',open);sheet()};
- $('#lay').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(N.mode==='win')outside=b.dataset.l==='out';else layer=b.dataset.l;$$('#lay button').forEach(x=>x.classList.toggle('on',x===b));draw()};
+ $('#lay').onchange=e=>{if(N.mode==='win')outside=e.target.value==='out';else layer=e.target.value;window.V3D?.reset();draw()};
+ $('#vw').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v3;$$('#vw button').forEach(x=>x.classList.toggle('on',x===b));$('#cv').className='cv v-'+view;Z=null;draw()};
  if($('#sn')){$('#sn').onclick=()=>{snap=!snap;$('#sn').classList.toggle('pri',snap)};$('#st').onchange=e=>step=+e.target.value}
- $('#zi').onclick=()=>zoom(.8);$('#zo').onclick=()=>zoom(1.25);$('#zf').onclick=()=>{Z=null;draw()};
+ $('#zi').onclick=()=>zoom(.8);$('#zo').onclick=()=>zoom(1.25);$('#zf').onclick=()=>{Z=null;window.V3D?.reset();draw()};
  bindCanvas();panel();draw()}
 function sheet(){$('#sb').innerHTML=`${I(open?ic.dn:ic.upc,16)} Панель`}
 const box=()=>N.mode==='win'?winBox(R()):roomBox(R());
@@ -168,7 +170,12 @@ function zoom(f,cx,cy){if(!Z)fit();if(cx!=null){Z.x=cx+(Z.x-cx)*f;Z.y=cy+(Z.y-cy
 function draw(){const sv=$('#sv');if(!sv)return;sv.setAttribute('viewBox',vb().join(' '));
  sv.innerHTML=N.mode==='win'?drawWin(R(),{sel,out:outside}):drawRoom(R(),{sel,layer,draft,k:Z.k});
  const dn=$('#dn');dn.innerHTML=draft?`<button class="b" id=dx>${I(ic.x,16)} Отмена</button><button class="b pri" id=dk>Готово</button>`:tool&&!draft?`<span class="b sm">Нажмите на план, чтобы поставить</span>`:'';
- if(draft){$('#dx').onclick=()=>{draft=null;draw()};$('#dk').onclick=finishLine}}
+ if(draft){$('#dx').onclick=()=>{draft=null;draw()};$('#dk').onclick=finishLine}
+ if(view!=='2d')sync3d()}
+let v3q=0,v3l=0;
+function sync3d(){if(!window.V3D){if(!v3l){v3l=1;const sc=document.createElement('script');sc.src='v3d.js';sc.onload=()=>sync3d();sc.onerror=()=>{v3l=0;$('#v3')&&($('#v3').innerHTML='<span class=mu style="margin:auto">3D не загрузился, нужен интернет</span>')};document.head.append(sc)}return}
+ if(v3q)return;v3q=requestAnimationFrame(()=>{v3q=0;const el=$('#v3');if(!el||!cur)return;const r=R();
+  V3D.show(el,N.mode==='win'?{kind:'win',w:r,out:outside,lam:N.lamColor?.(r)}:{kind:'room',r,K:N.K,niche:N.id,layer})})}
 // ---------- рисование плана
 const K=()=>N.K;
 function lineLen(o){let s=0;for(let i=1;i<o.pts.length;i++)s+=Math.hypot(o.pts[i][0]-o.pts[i-1][0],o.pts[i][1]-o.pts[i-1][1]);return s}
